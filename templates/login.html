@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#18324b" />
+  <title>Masuk · ORBIT</title>
+  <style>
+    :root {
+      --navy: #18324b;
+      --ink: #202b36;
+      --muted: #6b7785;
+      --line: #e2e7eb;
+      --bg: #f4f6f8;
+      --teal: #356b78;
+      --danger: #b83a3a;
+    }
+    * { box-sizing: border-box; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { min-height: 100vh; min-height: 100svh; margin: 0; display: grid; place-items: center; padding: 28px; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+    .login-shell { width: min(940px, 100%); min-height: 560px; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 60px rgba(24,50,75,.09); animation: appear .35s ease both; }
+    .brand-panel { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 40px; background: var(--navy); color: #fff; }
+    .brand-panel::after { content: ""; position: absolute; width: 310px; height: 310px; border: 1px solid rgba(255,255,255,.1); border-radius: 50%; right: -120px; bottom: -155px; box-shadow: 0 0 0 30px rgba(255,255,255,.025), 0 0 0 60px rgba(255,255,255,.02); }
+    .brand-lockup { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+    .brand-mark { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.24); border-radius: 12px; background: rgba(255,255,255,.08); color: white; font-size: 16px; font-weight: 800; letter-spacing: -.06em; }
+    .brand-name { font-size: 18px; font-weight: 750; letter-spacing: .08em; }
+    .brand-caption { margin-top: 3px; color: rgba(255,255,255,.68); font-size: 11px; }
+    .brand-message { position: relative; z-index: 1; max-width: 360px; margin: auto 0; padding: 48px 0; }
+    .brand-message .eyebrow { color: #b9d1d2; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .brand-message h2 { margin: 14px 0 12px; font-size: clamp(26px, 3vw, 36px); line-height: 1.18; letter-spacing: -.04em; font-weight: 680; }
+    .brand-message p { max-width: 320px; margin: 0; color: rgba(255,255,255,.72); font-size: 13px; line-height: 1.7; }
+    .brand-footer { position: relative; z-index: 1; color: rgba(255,255,255,.56); font-size: 10px; }
+    .login-panel { display: grid; place-items: center; padding: 38px; }
+    .login-content { width: min(340px, 100%); }
+    .login-content h1 { margin: 0 0 7px; color: var(--ink); font-size: 25px; font-weight: 720; letter-spacing: -.035em; }
+    .login-intro { margin: 0 0 28px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .field { margin-bottom: 17px; }
+    label { display: block; margin-bottom: 6px; color: #485661; font-size: 11px; font-weight: 650; }
+    input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d8e0e5; border-radius: 7px; outline: none; background: #fff; color: var(--ink); font-size: 13px; transition: border-color .16s ease, box-shadow .16s ease; }
+    input:focus { border-color: #6e969d; box-shadow: 0 0 0 3px rgba(53,107,120,.12); }
+    .submit-button { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 44px; margin-top: 21px; border: 0; border-radius: 7px; background: var(--navy); color: #fff; font-size: 12px; font-weight: 680; cursor: pointer; transition: background .18s ease, transform .18s ease; }
+    .submit-button:hover { background: #234866; transform: translateY(-1px); }
+    .submit-button:disabled { opacity: .7; cursor: wait; transform: none; }
+    .button-spinner { display: none; width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+    .submit-button.is-loading .button-spinner { display: inline-block; }
+    #err { min-height: 20px; margin-top: 10px; color: var(--danger); font-size: 12px; line-height: 1.5; }
+    .login-note { margin-top: 24px; padding-top: 15px; border-top: 1px solid var(--line); color: #89939d; font-size: 10px; line-height: 1.6; }
+    .login-loader { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(244,246,248,.96); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s ease; }
+    .login-loader.visible { opacity: 1; visibility: visible; }
+    .loader-box { display: grid; justify-items: center; gap: 12px; color: var(--navy); }
+    .loader-box .brand-mark { width: 56px; height: 56px; border: 0; border-radius: 14px; background: var(--navy); box-shadow: 0 8px 20px rgba(24,50,75,.14); animation: logo-breathe 1.5s ease-in-out infinite; }
+    .loader-ring { width: 23px; height: 23px; border: 2px solid #d9e3e6; border-top-color: var(--teal); border-radius: 50%; animation: spin .75s linear infinite; }
+    .loader-box b { font-size: 13px; font-weight: 650; }
+    .loader-box small { color: var(--muted); font-size: 11px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes logo-breathe { 50% { transform: scale(1.05); } }
+    @keyframes appear { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 680px) {
+      body { padding: 0; background: #fff; }
+      .login-shell { min-height: 100vh; min-height: 100svh; grid-template-columns: 1fr; border: 0; border-radius: 0; box-shadow: none; }
+      .brand-panel { min-height: 210px; padding: 24px; }
+      .brand-message { padding: 25px 0 10px; }
+      .brand-message h2 { margin: 9px 0 7px; font-size: 24px; }
+      .brand-message p { font-size: 12px; }
+      .brand-footer { display: none; }
+      .login-panel { padding: 28px 24px 40px; align-items: start; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="login-shell">
+    <section class="brand-panel" aria-label="Tentang ORBIT">
+      <div class="brand-lockup">
+        <span class="brand-mark" aria-hidden="true">HM</span>
+        <span><span class="brand-name">ORBIT</span><span class="brand-caption" style="display:block;">HIMA Sistem Informasi</span></span>
+      </div>
+      <div class="brand-message">
+        <div class="eyebrow">Ruang kerja organisasi</div>
+        <h2>Kelola kegiatan dengan lebih terarah.</h2>
+        <p>Rencanakan program, catat hasil kegiatan, dan lihat perkembangan organisasi dalam satu tempat.</p>
+      </div>
+      <div class="brand-footer">ORBIT · HIMA Sistem Informasi</div>
+    </section>
+    <section class="login-panel">
+      <form class="login-content" id="loginForm">
+        <h1>Selamat datang</h1>
+        <p class="login-intro">Masuk untuk melanjutkan ke ruang kerja organisasi.</p>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" required autocomplete="username" autofocus />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" required autocomplete="current-password" />
+        </div>
+        <button class="submit-button" id="loginButton" type="submit">
+          <span class="button-spinner" aria-hidden="true"></span>
+          <span id="loginButtonText">Masuk</span>
+        </button>
+        <div id="err" role="alert" aria-live="polite"></div>
+        <div class="login-note">Gunakan akun organisasi yang telah diberikan oleh administrator.</div>
+      </form>
+    </section>
+  </main>
+  <div class="login-loader" id="loginLoader" aria-live="polite" aria-label="Sedang masuk">
+    <div class="loader-box">
+      <span class="brand-mark" aria-hidden="true">HM</span>
+      <span class="loader-ring" aria-hidden="true"></span>
+      <b>Sedang masuk...</b>
+      <small>Menyiapkan ruang kerja Anda</small>
+    </div>
+  </div>
+  <script>
+    const loginForm = document.getElementById("loginForm");
+    const loginButton = document.getElementById("loginButton");
+    const loginButtonText = document.getElementById("loginButtonText");
+    const loginLoader = document.getElementById("loginLoader");
+    const errorMessage = document.getElementById("err");
+
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      errorMessage.textContent = "";
+      loginButton.disabled = true;
+      loginButton.classList.add("is-loading");
+      loginButtonText.textContent = "Memeriksa akun";
+      loginLoader.classList.add("visible");
+
+      try {
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById("username").value.trim(),
+            password: document.getElementById("password").value
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          errorMessage.textContent = data.error || "Username atau password tidak sesuai.";
+          return;
+        }
+        window.location.href = "/dashboard";
+      } catch (_error) {
+        errorMessage.textContent = "Tidak dapat terhubung. Periksa koneksi lalu coba lagi.";
+      } finally {
+        if (errorMessage.textContent) {
+          loginButton.disabled = false;
+          loginButton.classList.remove("is-loading");
+          loginButtonText.textContent = "Masuk";
+          loginLoader.classList.remove("visible");
+        }
+      }
+    });
+  </script>
+</body>
+</html>

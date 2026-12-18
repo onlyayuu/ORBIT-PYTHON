@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORBIT · HIMA Sistem Informasi</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #18324b; --periwinkle: #356b78; --bg: #f4f6f8; --surface: #fff;
+      --soft: #f8fafb; --ink: #202b36; --muted: #6b7785; --line: #e2e7eb;
+      --ok: #24744d; --ok-bg: #e8f4ed; --warn: #98610c; --warn-bg: #fff4dc;
+      --bad: #b83a3a; --bad-bg: #fbecec; --shadow: 0 8px 24px rgba(24, 50, 75, .06);
+    }
+    * { box-sizing: border-box; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+    button, input, select { font: inherit; }
+    .layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar {
+      background: var(--surface); border-right: 1px solid var(--line); padding: 22px 14px;
+      position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 8px 22px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+    .brand-mark { width: 42px; height: 42px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 12px; background: var(--navy); color: #fff; font-size: 15px; font-weight: 800; letter-spacing: -.06em; }
+    .brand-copy { display: grid; gap: 2px; }
+    .brand-copy b { color: var(--navy); font-size: 17px; letter-spacing: .04em; }
+    .brand-copy small { color: var(--muted); font-size: 11px; }
+    .nav-sec { font-size: 10px; font-weight: 750; letter-spacing: .09em; color: #89939d; margin: 21px 10px 7px; }
+    .nav-item {
+      width: 100%; border: 0; background: transparent; color: #4a5662;
+      padding: 10px 12px; border-radius: 8px; font-size: 13px; font-weight: 560;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left;
+      transition: background .18s ease, color .18s ease, transform .18s ease;
+    }
+    .nav-item:hover { background: #f3f6f7; color: var(--navy); transform: translateX(2px); }
+    .nav-item.active { background: #eaf1f2; color: var(--navy); font-weight: 700; }
+    .nav-badge { min-width: 22px; text-align: center; background: #e9eff1; color: var(--navy); font-size: 10px; font-weight: 700; padding: 3px 6px; border-radius: 999px; }
+    .nav-badge.alert { background: var(--bad-bg); color: var(--bad); }
+    .sidebar-foot { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .sidebar-foot b { color: var(--navy); font-weight: 600; }
+    .main-wrap { display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); padding: 12px 30px;
+      display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 20; backdrop-filter: blur(10px);
+    }
+    .top-meta-kicker { font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+    .top-meta-title { margin-top: 2px; font-size: 13px; font-weight: 650; color: var(--navy); }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .top-actions label { margin: 0; font-size: 11px; }
+    .top-actions select { min-width: 170px; }
+    .btn {
+      border: 1px solid var(--navy); background: var(--navy); color: #fff;
+      padding: 9px 14px; border-radius: 7px; font-size: 12px; font-weight: 650;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+    }
+    .btn:hover { background: #234866; border-color: #234866; box-shadow: 0 4px 12px rgba(24,50,75,.12); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: .65; cursor: wait; transform: none; }
+    .btn-outline { background: #fff; color: var(--navy); border: 1px solid #d5dde2; }
+    .btn-outline:hover { background: #f5f8f9; border-color: #bac8d0; color: var(--navy); }
+    .btn-sm { padding: 7px 10px; font-size: 11px; }
+    .btn-ok { background: var(--ok); border-color: var(--ok); }
+    .btn-bad { background: #fff; border-color: #efd0d0; color: var(--bad); }
+    .btn-bad:hover { background: var(--bad-bg); border-color: #e9bbbb; color: var(--bad); }
+    .content { padding: 28px 30px 44px; max-width: 1440px; width: 100%; margin: 0 auto; }
+    .mod { display: none; }
+    .mod.active { display: block; animation: enter .25s ease both; }
+    @keyframes enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .page-head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
+    .page-title { margin: 0 0 5px; font-size: clamp(23px, 2.4vw, 29px); font-weight: 720; color: var(--ink); letter-spacing: -.035em; }
+    .page-sub { margin: 0; font-size: 13px; color: var(--muted); max-width: 680px; line-height: 1.6; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 13px; margin-bottom: 16px; }
+    .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; transition: box-shadow .2s ease, transform .2s ease; }
+    .kpi:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+    .kpi-lbl { font-size: 10px; font-weight: 700; letter-spacing: .07em; color: var(--muted); text-transform: uppercase; }
+    .kpi-num { font-size: 27px; font-weight: 720; color: var(--navy); margin-top: 8px; letter-spacing: -.03em; }
+    .kpi-note { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .split-2 { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+    .charts-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; margin-bottom: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(24,50,75,.02); }
+    #progFormCard { animation: enter .2s ease both; }
+    .card-title { margin: 0 0 6px; font-size: 14px; font-weight: 680; color: var(--navy); }
+    .card-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 11px; font-weight: 650; color: #53616d; margin-bottom: 5px; }
+    input, select { width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #d8e0e5; border-radius: 7px; font-size: 12px; background: #fff; color: var(--ink); outline: none; transition: border-color .16s ease, box-shadow .16s ease; }
+    input:focus, select:focus { border-color: #6e969d; box-shadow: 0 0 0 3px rgba(53,107,120,.12); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .toolbar input, .toolbar select { width: auto; min-width: 160px; }
+    .toolbar input { flex: 1; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 10px 11px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { font-size: 9.5px; font-weight: 700; letter-spacing: .06em; color: #7a8791; text-transform: uppercase; background: #f8fafb; white-space: nowrap; }
+    tbody tr { transition: background .15s ease; }
+    tbody tr:hover { background: #fafcfc; }
+    .act-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 680; background: #edf2f4; color: var(--navy); white-space: nowrap; }
+    .pill-ok { background: var(--ok-bg); color: var(--ok); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn); }
+    .pill-bad { background: var(--bad-bg); color: var(--bad); }
+    .chart-wrap { height: 250px; position: relative; }
+    .chart-empty { height: 100%; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+    .empty-state { display: grid; gap: 5px; color: var(--ink); }
+    .empty-state span { color: var(--muted); font-size: 12px; }
+    .preview-strip { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 11px 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; font-size: 11.5px; color: #4e5e69; }
+    .rec-card { border: 1px solid var(--line); border-left: 3px solid var(--periwinkle); border-radius: 9px; padding: 16px; background: #fff; margin-bottom: 10px; animation: enter .2s ease both; }
+    .rec-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .rec-title { font-size: 14px; font-weight: 700; color: var(--ink); margin: 6px 0; }
+    .rec-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+    .settings-card { background: #fff; border: 1px solid var(--line); border-radius: 9px; margin-bottom: 15px; }
+    .settings-card summary { padding: 12px 15px; cursor: pointer; color: var(--navy); font-size: 12px; font-weight: 650; }
+    .settings-form { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 12px; align-items: end; padding: 0 15px 14px; }
+    .settings-form label { margin-top: 2px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(17, 31, 43, .48); display: none; align-items: center; justify-content: center; z-index: 80; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #fff; border: 1px solid var(--line); border-radius: 12px; width: 100%; max-width: 640px; max-height: 85vh; overflow-y: auto; padding: 20px; box-shadow: 0 20px 60px rgba(17,31,43,.2); animation: enter .2s ease both; }
+    #toast { position: fixed; right: 20px; bottom: 20px; z-index: 90; background: var(--navy); color: #fff; padding: 11px 15px; border-radius: 8px; font-size: 12px; box-shadow: var(--shadow); display: none; animation: enter .18s ease both; }
+    .app-loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(244,246,248,.92); transition: opacity .2s ease, visibility .2s ease; }
+    .app-loader.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loader-panel { display: grid; justify-items: center; gap: 10px; padding: 26px; color: var(--navy); }
+    .loader-mark { width: 48px; height: 48px; margin-bottom: 4px; }
+    .loader-spinner { width: 23px; height: 23px; border: 2px solid #d9e3e6; border-top-color: var(--periwinkle); border-radius: 50%; animation: spin .75s linear infinite; }
+    .loader-panel b { font-size: 13px; font-weight: 680; }
+    .loader-panel small { color: var(--muted); font-size: 11px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: 210px minmax(0, 1fr); }
+      .content { padding: 24px 20px 36px; }
+      .topbar { padding: 12px 20px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .layout { display: block; }
+      .sidebar { position: static; height: auto; padding: 12px 14px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0 2px 12px; }
+      .brand-mark { width: 36px; height: 36px; border-radius: 10px; }
+      .nav-sec { display: none; }
+      .sidebar-foot { display: none; }
+      .sidebar { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 5px; }
+      .brand { width: 100%; }
+      .nav-item { width: auto; flex: 1 1 110px; justify-content: center; padding: 9px 8px; font-size: 11px; }
+      .nav-item:hover { transform: none; }
+      .topbar { position: static; padding: 12px 16px; }
+      .top-actions { width: 100%; }
+      .top-actions label { display: none; }
+      .top-actions select { flex: 1; min-width: 130px; }
+      .content { padding: 20px 14px 30px; }
+      .split-2, .charts-2 { grid-template-columns: minmax(0, 1fr); }
+      .settings-form { grid-template-columns: minmax(0, 1fr); }
+      .chart-wrap { height: 220px; }
+      .card { padding: 14px; overflow-x: auto; }
+      .page-head { align-items: flex-start; }
+      .page-head .act-row { width: 100%; }
+      table { min-width: 560px; }
+      .toolbar { align-items: stretch; }
+      .toolbar input, .toolbar select { min-width: 100%; width: 100%; }
+    }
+    @media (max-width: 420px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+      .top-actions .btn { flex: 1; }
+      .nav-item { flex-basis: 30%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="/dashboard" aria-label="ORBIT, beranda">
+        <span class="brand-mark">HM</span>
+        <span class="brand-copy"><b>ORBIT</b><small>HIMA Sistem Informasi</small></span>
+      </a>
+      <div class="nav-sec">RINGKASAN</div>
+      <button class="nav-item active" data-mod="m01"><span>Dashboard</span></button>
+      <div class="nav-sec">KELOLA DATA</div>
+      <button class="nav-item" data-mod="m02"><span>Periode</span></button>
+      <button class="nav-item" data-mod="m03"><span>Divisi</span></button>
+      <button class="nav-item" data-mod="m04"><span>Program kerja</span></button>
+      <button class="nav-item" data-mod="m05"><span>Evaluasi</span></button>
+      <div class="nav-sec">ANALISIS</div>
+      <button class="nav-item" data-mod="m06"><span>Analisis kinerja</span><span class="nav-badge alert" id="alertBadge">0</span></button>
+      <button class="nav-item" data-mod="m07"><span>Saran perbaikan</span><span class="nav-badge" id="recBadge">0</span></button>
+      <div class="sidebar-foot">Ruang kerja organisasi<br /><b>Ringkas, jelas, terukur.</b></div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <div>
+          <div class="top-meta-kicker" id="topKicker">RINGKASAN ORGANISASI</div>
+          <div class="top-meta-title">HIMA Sistem Informasi</div>
+        </div>
+        <div class="top-actions">
+          <label for="globalPeriod">Periode</label>
+          <select id="globalPeriod"><option value="all">Semua Periode</option></select>
+          <button class="btn btn-outline btn-sm" id="resetDemoBtn">Muat ulang</button>
+          <button class="btn btn-outline btn-sm" id="logoutBtn">Keluar</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 01 -->
+        <section class="mod active" id="mod-m01">
+          <div class="page-head">
+            <div>
+              <div class="page-kicker" id="scopeLabel">SEMUA PERIODE</div>
+              <h1 class="page-title">Ringkasan organisasi</h1>
+              <p class="page-sub">Pantau program kerja, hasil evaluasi, dan penggunaan anggaran dalam satu tampilan.</p>
+            </div>
+            <div class="act-row">
+              <button class="btn btn-outline" onclick="goMod('m04')">Lihat program kerja</button>
+              <button class="btn" onclick="goMod('m04'); toggleProgramForm(true)">+ Program baru</button>
+            </div>
+          </div>
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <div class="charts-2">
+            <div class="card" style="margin:0;"><div class="card-title">Tren pencapaian dan anggaran</div><div class="chart-wrap"><canvas id="trendChart"></canvas></div></div>
+            <div class="card" style="margin:0;"><div class="card-title">Pencapaian menurut divisi</div><div class="chart-wrap"><canvas id="divChart"></canvas></div></div>
+          </div>
+          <div class="card" style="margin-top:14px;">
+            <div class="card-title">Program kerja terbaru</div>
+            <table><thead><tr><th>Program</th><th>Divisi</th><th>Periode</th><th>Target</th><th>Anggaran</th><th>Persetujuan</th><th>Aksi</th></tr></thead><tbody id="recentProgsBody"></tbody></table>
+          </div>
+        </section>
+
+        <!-- 02 -->
+        <section class="mod" id="mod-m02">
+          <div class="page-head"><div><h1 class="page-title">Periode kepengurusan</h1><p class="page-sub">Tentukan periode aktif untuk program kerja yang sedang dikelola.</p></div></div>
+          <div class="split-2">
+            <div class="card">
+              <div class="card-title">Tambah periode</div>
+              <form id="periodForm">
+                <div class="field"><label>Nama Periode</label><input id="pNama" placeholder="2027/2028" required /></div>
+                <div class="field"><label>Tahun Mulai</label><input id="pMulai" type="number" value="2027" required /></div>
+                <div class="field"><label>Tahun Selesai</label><input id="pSelesai" type="number" value="2028" required /></div>
+                <button class="btn" type="submit" style="width:100%;">Simpan periode</button>
+              </form>
+            </div>
+            <div class="card"><table><thead><tr><th>Periode</th><th>Tahun</th><th>Status</th><th>Program</th><th>Aksi</th></tr></thead><tbody id="periodsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- 03 -->
+        <section class="mod" id="mod-m03">
+          <div class="page-head"><div><h1 class="page-title">Divisi</h1><p class="page-sub">Kelompokkan program kerja berdasarkan divisi yang bertanggung jawab.</p></div></div>
+          <div class="split-2">
+            <div class="card">
+              <div class="card-title">Tambah divisi</div>
+              <form id="divForm">
+                <div class="field"><label>Kode / Nama Divisi</label><input id="dNama" placeholder="LITBANG" required /></div>
+                <div class="field"><label>Fokus Bidang</label><input id="dDesk" placeholder="Riset internal & kajian" /></div>
+                <button class="btn" type="submit" style="width:100%;">Simpan divisi</button>
+              </form>
+            </div>
+            <div class="card"><table><thead><tr><th>Divisi</th><th>Fokus</th><th>Program</th><th>Aksi</th></tr></thead><tbody id="divsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- 04 -->
+        <section class="mod" id="mod-m04">
+          <div class="page-head">
+            <div><h1 class="page-title">Program kerja</h1><p class="page-sub">Rencanakan kegiatan, tentukan target, lalu pantau persetujuannya.</p></div>
+            <button class="btn" id="toggleProgForm" aria-expanded="false">+ Program baru</button>
+          </div>
+          <div class="card" id="progFormCard" style="display:none;">
+            <form id="progForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;">
+              <div><label>Periode</label><select id="prPeriod" required></select></div>
+              <div><label>Divisi</label><select id="prDiv" required></select></div>
+              <div><label>Nama Program</label><input id="prNama" placeholder="PRK-14 Workshop AI" required /></div>
+              <div><label>Target Peserta</label><input id="prTarget" type="number" value="100" required /></div>
+              <div><label>Anggaran rencana (Rp)</label><input id="prRab" type="number" min="0" value="5000000" required /></div>
+              <div><button class="btn" type="submit">Simpan program</button></div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="toolbar">
+              <input id="progSearch" placeholder="Cari nama program..." />
+              <select id="progDivFilter"><option value="all">Semua Divisi</option></select>
+              <select id="progStatusFilter" aria-label="Filter persetujuan">
+                <option value="all">Semua status</option>
+                <option value="Draft">Draft</option><option value="Pending">Menunggu</option>
+                <option value="Approved">Disetujui</option><option value="Rejected">Ditolak</option>
+              </select>
+            </div>
+            <table><thead><tr><th>Program</th><th>Divisi</th><th>Periode</th><th>Target</th><th>Anggaran</th><th>Persetujuan</th><th>Aksi</th></tr></thead><tbody id="progsBody"></tbody></table>
+          </div>
+        </section>
+
+        <!-- 05 -->
+        <section class="mod" id="mod-m05">
+          <div class="page-head"><div><h1 class="page-title">Evaluasi kegiatan</h1><p class="page-sub">Catat hasil kegiatan yang sudah terlaksana. Data ini menjadi dasar saran perbaikan.</p></div></div>
+          <div class="split-2">
+            <div class="card">
+              <div class="card-title">Catat hasil kegiatan</div>
+              <form id="evalForm">
+                <div class="field"><label>Program Kerja</label><select id="evProg" required></select></div>
+                <div class="preview-strip" id="evAcuan">Target: - · Anggaran rencana: -</div>
+                <div class="field"><label>Peserta hadir</label><input id="evCapaian" type="number" min="0" value="40" required /></div>
+                <div class="field"><label>Anggaran terpakai (Rp)</label><input id="evAnggaran" type="number" min="0" value="5800000" required /></div>
+                <div class="field"><label>Catatan atau kendala</label><input id="evKendala" placeholder="Contoh: publikasi terlambat" /></div>
+                <div class="preview-strip"><span>Pencapaian target: <b id="evCapPct">-</b></span><span>Anggaran terpakai: <b id="evRabPct">-</b></span></div>
+                <button class="btn btn-ok" type="submit" style="width:100%;">Simpan evaluasi</button>
+              </form>
+            </div>
+            <div class="card">
+              <div class="card-title">Riwayat evaluasi</div>
+              <table><thead><tr><th>ID</th><th>Program</th><th>Peserta hadir</th><th>Anggaran</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody id="evalsBody"></tbody></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 06 -->
+        <section class="mod" id="mod-m06">
+          <div class="page-head">
+            <div><h1 class="page-title">Analisis kinerja</h1><p class="page-sub">Ringkasan hasil evaluasi, pencapaian target, dan penggunaan anggaran.</p></div>
+            <button class="btn" onclick="goMod('m07')">Lihat saran perbaikan</button>
+          </div>
+          <details class="settings-card">
+            <summary>Pengaturan batas evaluasi</summary>
+            <form id="thForm" class="settings-form">
+              <div><label for="thTarget">Target minimum tercapai (%)</label><input id="thTarget" type="number" value="70" min="1" max="100" /></div>
+              <div><label for="thBudget">Batas penggunaan anggaran (%)</label><input id="thBudget" type="number" value="100" min="1" max="300" /></div>
+              <div><button class="btn btn-outline" type="submit">Terapkan</button></div>
+            </form>
+          </details>
+          <div class="charts-2">
+            <div class="card" style="margin:0;"><div class="card-title">Pencapaian per program</div><div class="chart-wrap"><canvas id="barChart"></canvas></div></div>
+            <div class="card" style="margin:0;"><div class="card-title">Ringkasan per periode</div><table><thead><tr><th>Periode</th><th>Evaluasi</th><th>Pencapaian</th><th>Anggaran</th></tr></thead><tbody id="periodSummaryBody"></tbody></table></div>
+          </div>
+          <div class="card" style="margin-top:14px;"><div class="card-title">Temuan dan tindak lanjut</div><div id="rulesList"></div></div>
+        </section>
+
+        <!-- 07 -->
+        <section class="mod" id="mod-m07">
+          <div class="page-head">
+            <div><h1 class="page-title">Saran perbaikan</h1><p class="page-sub">Saran dibuat dari evaluasi kegiatan pada periode yang dipilih.</p></div>
+            <a class="btn btn-outline" id="recommendationsExport" href="/api/recommendations/export.csv?period_id=all">Unduh daftar</a>
+          </div>
+          <div id="recCards"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL PROKER -->
+  <div class="modal-backdrop" id="detailModal" onclick="if(event.target===this) closeDetailModal()">
+    <div class="modal" id="detailModalBody"></div>
+  </div>
+  <div id="toast"></div>
+  <div class="app-loader" id="appLoader" aria-live="polite" aria-label="Memuat data">
+    <div class="loader-panel">
+      <span class="brand-mark loader-mark">HM</span>
+      <span class="loader-spinner" aria-hidden="true"></span>
+      <b>Menyiapkan ruang kerja</b>
+      <small>Memuat data organisasi...</small>
+    </div>
+  </div>
+
+  <script>
+    const META = {
+      m01: "RINGKASAN ORGANISASI", m02: "PERIODE KEPENGURUSAN",
+      m03: "DIVISI", m04: "PROGRAM KERJA",
+      m05: "EVALUASI KEGIATAN", m06: "ANALISIS KINERJA",
+      m07: "SARAN PERBAIKAN",
+    };
+    const STATE = { periods: [], divs: [], progs: [], evals: [], dbRecs: [], intel: null, followups: {} };
+    const CHARTS = {};
+    let loadRequestId = 0;
+
+    const toast = (m) => { const el = document.getElementById("toast"); el.textContent = m; el.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(() => (el.style.display = "none"), 2600); };
+    function setAppLoading(isLoading) {
+      document.getElementById("appLoader").classList.toggle("is-hidden", !isLoading);
+    }
+    async function api(path, opts = {}) {
+      let res;
+      try {
+        res = await fetch(`/api${path}`, { credentials: "include", headers: { "Content-Type": "application/json", ...(opts.headers || {}) }, ...opts });
+      } catch (error) {
+        toast("Koneksi bermasalah. Periksa jaringan lalu coba lagi.");
+        throw error;
+      }
+      if (res.status === 401) { location.href = "/login"; return null; }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { toast(data.error || "Error"); throw new Error(data.error); }
+      return data;
+    }
+
+    function goMod(code) {
+      document.querySelectorAll(".nav-item, .mod").forEach((el) => el.classList.remove("active"));
+      document.querySelector(`.nav-item[data-mod="${code}"]`).classList.add("active");
+      document.getElementById(`mod-${code}`).classList.add("active");
+      document.getElementById("topKicker").textContent = META[code] || "";
+    }
+    document.querySelectorAll(".nav-item").forEach((b) => (b.onclick = () => goMod(b.dataset.mod)));
+
+    function progName(id) { return STATE.progs.find((p) => p.id === id)?.nama_program || `Proker #${id}`; }
+    function approvalLabel(status) {
+      return ({ Draft: "Draft", Pending: "Menunggu", Approved: "Disetujui", Rejected: "Ditolak" })[status] || status;
+    }
+    function priorityLabel(priority) {
+      return ({ Critical: "Mendesak", High: "Tinggi", Medium: "Sedang", Low: "Rendah" })[priority] || priority;
+    }
+    function closeDetailModal() { document.getElementById("detailModal").classList.remove("open"); }
+    function toggleProgramForm(forceOpen) {
+      const card = document.getElementById("progFormCard");
+      const button = document.getElementById("toggleProgForm");
+      const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : card.style.display === "none";
+      card.style.display = shouldOpen ? "block" : "none";
+      button.setAttribute("aria-expanded", String(shouldOpen));
+      button.textContent = shouldOpen ? "Tutup formulir" : "+ Program baru";
+      if (shouldOpen) document.getElementById("prNama").focus();
+    }
+
+    async function openDetailModal(progId) {
+      const p = STATE.progs.find((x) => x.id === progId);
+      if (!p) return;
+      const ev = STATE.evals.find((e) => e.program_id === progId);
+      const recs = STATE.dbRecs.filter((r) => r.program_id === progId);
+      const pct = ev && p.target_peserta ? ((ev.realisasi_capaian / p.target_peserta) * 100).toFixed(1) : null;
+
+      document.getElementById("detailModalBody").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;">
+          <div>
+            <div class="page-kicker">${p.period || "-"} · ${p.division || "-"}</div>
+            <h2 style="margin:2px 0;color:var(--navy);">${p.nama_program}</h2>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="closeDetailModal()">Tutup</button>
+        </div>
+        <div class="preview-strip">
+          <span>Target: <b>${p.target_peserta}</b></span>
+          <span>Anggaran rencana: <b>Rp ${Number(p.anggaran_rencana || 0).toLocaleString("id-ID")}</b></span>
+          <span>Persetujuan: <span class="pill">${approvalLabel(p.approval_status)}</span></span>
+        </div>
+        <div class="card" style="background:var(--soft);">
+          <div class="card-title">Evaluasi Terkait</div>
+          ${ev ? `<div style="font-size:13px;">Peserta hadir: <b>${ev.realisasi_capaian} (${pct}%)</b> · Anggaran terpakai: <b>Rp ${Number(ev.realisasi_anggaran || 0).toLocaleString("id-ID")}</b><br/>Catatan: ${ev.kendala || "-"}</div>`
+                 : `<div class="card-sub" style="margin:0;">Belum ada evaluasi untuk program ini.</div>`}
+        </div>
+        <div class="card">
+          <div class="card-title">Saran untuk program ini</div>
+          ${recs.length ? recs.map(r => `<div style="margin-bottom:8px;"><span class="pill">${r.priority}</span> <b>${r.category}</b>: ${r.summary}</div>`).join("")
+                         : `<div class="card-sub" style="margin:0;">Belum ada saran. Buat setelah evaluasi tercatat.</div>`}
+        </div>
+        <div class="act-row">
+          ${ev ? `<button class="btn btn-ok btn-sm" onclick="generateRecForEval(${ev.id})">Buat saran</button>` : `<button class="btn btn-sm" onclick="closeDetailModal(); jumpEval(${p.id})">Catat evaluasi</button>`}
+          <button class="btn btn-outline btn-sm" onclick="cloneDraft(${p.id})">Salin ke periode aktif</button>
+          <button class="btn btn-sm" onclick="closeDetailModal(); progAct(${p.id},'approve')">Setujui</button>
+        </div>
+      `;
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    async function generateRecForEval(evalId) {
+      await api(`/evaluations/${evalId}/generate-recommendation`, { method: "POST" });
+      toast("Saran perbaikan berhasil dibuat");
+      closeDetailModal();
+      await loadAll();
+      goMod("m07");
+    }
+
+    async function cloneDraft(progId) {
+      await api(`/programs/${progId}/clone-draft`, { method: "POST", body: JSON.stringify({}) });
+      toast("Disalin sebagai draft di periode aktif");
+      closeDetailModal();
+      await loadAll();
+    }
+
+    function drawChart(key, id, type, labels, datasets, maxY = 130) {
+      if (typeof Chart === "undefined") {
+        const canvas = document.getElementById(id);
+        if (canvas.hidden) return;
+        canvas.hidden = true;
+        const message = document.createElement("div");
+        message.className = "chart-empty";
+        message.textContent = "Grafik sementara tidak tersedia.";
+        canvas.parentElement.appendChild(message);
+        return;
+      }
+      if (CHARTS[key]) CHARTS[key].destroy();
+      CHARTS[key] = new Chart(document.getElementById(id), {
+        type, data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: maxY } } },
+      });
+    }
+
+    function updateEvalPreview() {
+      const opt = document.getElementById("evProg").selectedOptions[0];
+      const tgt = Number(opt?.dataset.target || 0), rab = Number(opt?.dataset.rab || 0);
+      document.getElementById("evAcuan").textContent = `Target: ${tgt} peserta · Anggaran rencana: Rp ${rab.toLocaleString("id-ID")}`;
+      const cap = Number(document.getElementById("evCapaian").value || 0), realRab = Number(document.getElementById("evAnggaran").value || 0);
+      document.getElementById("evCapPct").textContent = tgt ? `${((cap / tgt) * 100).toFixed(1)}%` : "-";
+      document.getElementById("evRabPct").textContent = rab ? `${((realRab / rab) * 100).toFixed(1)}%` : "-";
+    }
+    ["evProg", "evCapaian", "evAnggaran"].forEach((id) => document.getElementById(id).addEventListener("input", updateEvalPreview));
+
+    function jumpEval(id) { document.getElementById("evProg").value = id; updateEvalPreview(); goMod("m05"); }
+
+    function renderProgsTable() {
+      const q = document.getElementById("progSearch").value.toLowerCase();
+      const df = document.getElementById("progDivFilter").value, sf = document.getElementById("progStatusFilter").value;
+      const pid = document.getElementById("globalPeriod").value;
+      const rows = STATE.progs.filter((p) => {
+        if (pid !== "all" && String(p.period_id) !== String(pid)) return false;
+        if (df !== "all" && p.division !== df) return false;
+        if (sf !== "all" && p.approval_status !== sf) return false;
+        if (q && !p.nama_program.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById("progsBody").innerHTML = rows.map((p) => `
+        <tr>
+          <td><b>${p.nama_program}</b></td><td><span class="pill">${p.division || "-"}</span></td><td>${p.period || "-"}</td>
+          <td>${p.target_peserta || 0}</td><td>Rp ${Number(p.anggaran_rencana || 0).toLocaleString("id-ID")}</td>
+          <td><span class="pill">${approvalLabel(p.approval_status)}</span></td>
+          <td class="act-row">
+            <button class="btn btn-outline btn-sm" onclick="openDetailModal(${p.id})">Detail</button>
+            <button class="btn btn-ok btn-sm" onclick="progAct(${p.id},'approve')">Setujui</button>
+            <button class="btn btn-bad btn-sm" onclick="delItem('/programs/${p.id}')">Hapus</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="7">Tidak ada program kerja.</td></tr>`;
+    }
+
+    function renderRecs() {
+      const dbCards = STATE.dbRecs.map((r) => {
+        const st = STATE.followups[r.id] || "Belum ditindaklanjuti";
+        const pillCls = r.priority === "Critical" || r.priority === "High" ? "pill-bad" : r.priority === "Medium" ? "pill-warn" : "pill-ok";
+        return `
+          <div class="rec-card">
+            <div class="rec-top">
+              <div>
+                <span class="pill ${pillCls}">${r.category.replace(/_/g, " ")} · ${priorityLabel(r.priority)}</span>
+                <div class="rec-title">${progName(r.program_id)}</div>
+                <div style="font-size:13px;color:var(--ink);">${r.summary}</div>
+              </div>
+              <select style="width:220px;" aria-label="Status tindak lanjut" onchange="STATE.followups[${r.id}]=this.value; renderRecs();">
+                <option ${st === "Belum ditindaklanjuti" ? "selected" : ""}>Belum ditindaklanjuti</option>
+                <option ${st === "Direncanakan untuk periode berikutnya" ? "selected" : ""}>Direncanakan untuk periode berikutnya</option>
+                <option ${st === "Sudah diterapkan" ? "selected" : ""}>Sudah diterapkan</option>
+              </select>
+            </div>
+            <div class="rec-actions">
+              <button class="btn btn-outline btn-sm" onclick="openDetailModal(${r.program_id})">Detail</button>
+              <button class="btn btn-sm" onclick="cloneDraft(${r.program_id})">Salin ke periode aktif</button>
+            </div>
+          </div>
+        `;
+      });
+      document.getElementById("recBadge").textContent = STATE.dbRecs.length;
+      const recCards = document.getElementById("recCards");
+      recCards.innerHTML = dbCards.join("") || `<div class="card empty-state"><b>Belum ada saran untuk periode ini</b><span>Catat evaluasi kegiatan agar saran perbaikan dapat ditampilkan.</span></div>`;
+    }
+
+    async function loadAll() {
+      const requestId = ++loadRequestId;
+      setAppLoading(true);
+      try {
+        return (await refreshDashboard(requestId)) !== false;
+      } catch (error) {
+        console.error("Gagal memuat data dashboard.", error);
+        toast("Data gagal dimuat. Silakan coba lagi.");
+        return false;
+      } finally {
+        if (requestId === loadRequestId) setAppLoading(false);
+      }
+    }
+
+    async function refreshDashboard(requestId) {
+      const pid = document.getElementById("globalPeriod").value || "all";
+      const thT = document.getElementById("thTarget").value || 70, thB = document.getElementById("thBudget").value || 100;
+      const [periods, divs, progs, evals, dbRecs, intel] = await Promise.all([
+        api("/periods"), api("/divisions"), api("/programs"), api("/evaluations"), api(`/recommendations?period_id=${encodeURIComponent(pid)}`),
+        api(`/intelligence/summary?period_id=${encodeURIComponent(pid)}&target_threshold=${thT}&budget_threshold=${thB}`),
+      ]);
+      if (requestId !== loadRequestId || !periods) return false;
+      STATE.periods = periods; STATE.divs = divs; STATE.progs = progs; STATE.evals = evals; STATE.dbRecs = dbRecs; STATE.intel = intel;
+
+      const gSel = document.getElementById("globalPeriod"), cur = gSel.value;
+      gSel.innerHTML = `<option value="all">Semua Periode</option>` + periods.map((p) => `<option value="${p.id}">${p.nama_periode} (${p.is_active ? "Aktif" : "Selesai"})</option>`).join("");
+      gSel.value = [...gSel.options].some((o) => o.value === cur) ? cur : "all";
+      document.getElementById("scopeLabel").textContent = `PERIODE: ${(gSel.selectedOptions[0]?.textContent || "SEMUA PERIODE").toUpperCase()}`;
+      document.getElementById("recommendationsExport").href = `/api/recommendations/export.csv?period_id=${encodeURIComponent(gSel.value)}`;
+
+      const scoped = pid === "all" ? progs : progs.filter((p) => String(p.period_id) === String(pid));
+      const scopedProgramIds = new Set(scoped.map((p) => p.id));
+      const scopedEvalCount = evals.filter((e) => scopedProgramIds.has(e.program_id)).length;
+      const avgCap = intel.bars.length ? (intel.bars.reduce((a, b) => a + Number(b.capaian_pct || 0), 0) / intel.bars.length).toFixed(1) : "0.0";
+      const avgRab = intel.bars.length ? (intel.bars.reduce((a, b) => a + Number(b.budget_usage_pct || 0), 0) / intel.bars.length).toFixed(1) : "0.0";
+      const alerts = intel.rules.filter((r) => r.triggered).length;
+      document.getElementById("alertBadge").textContent = alerts;
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi"><div class="kpi-lbl">Total program</div><div class="kpi-num">${scoped.length}</div><div class="kpi-note">${scopedEvalCount} evaluasi tercatat</div></div>
+        <div class="kpi"><div class="kpi-lbl">Rata-rata pencapaian</div><div class="kpi-num">${avgCap}%</div><div class="kpi-note">Berdasarkan evaluasi yang tercatat</div></div>
+        <div class="kpi"><div class="kpi-lbl">Anggaran terpakai</div><div class="kpi-num">${avgRab}%</div><div class="kpi-note">Dibandingkan anggaran rencana</div></div>
+        <div class="kpi"><div class="kpi-lbl">Perlu perhatian</div><div class="kpi-num">${alerts}</div><div class="kpi-note">Temuan dari evaluasi</div></div>
+      `;
+
+      drawChart("trend", "trendChart", "line", intel.period_summary.map((s) => s.period), [
+        { label: "Pencapaian (%)", data: intel.period_summary.map((s) => s.avg_capaian_pct), borderColor: "#18324b", backgroundColor: "rgba(24,50,75,0.08)", fill: true, tension: 0.3 },
+        { label: "Anggaran terpakai (%)", data: intel.period_summary.map((s) => s.avg_budget_usage_pct), borderColor: "#4c8990", tension: 0.3 },
+      ]);
+      const divMap = {}; intel.bars.forEach((b) => { (divMap[b.division_name] ||= []).push(b.capaian_pct); });
+      const dLabels = Object.keys(divMap), dVals = dLabels.map((k) => Number((divMap[k].reduce((a, b) => a + b, 0) / divMap[k].length).toFixed(1)));
+      drawChart("div", "divChart", "bar", dLabels, [{ label: "Pencapaian (%)", data: dVals, backgroundColor: dVals.map((v) => v < Number(thT) ? "#b83a3a" : "#356b78") }]);
+      drawChart("bar", "barChart", "bar", intel.bars.map((b) => b.nama_program), [{ label: "Pencapaian (%)", data: intel.bars.map((b) => b.capaian_pct), backgroundColor: intel.bars.map((b) => b.below_threshold ? "#b83a3a" : "#356b78") }]);
+
+      document.getElementById("recentProgsBody").innerHTML = scoped.slice(0, 7).map((p) => `
+        <tr><td><b>${p.nama_program}</b></td><td><span class="pill">${p.division || "-"}</span></td><td>${p.period || "-"}</td>
+        <td>${p.target_peserta || 0}</td><td>Rp ${Number(p.anggaran_rencana || 0).toLocaleString("id-ID")}</td><td><span class="pill">${approvalLabel(p.approval_status)}</span></td>
+        <td><button class="btn btn-outline btn-sm" onclick="openDetailModal(${p.id})">Detail</button></td></tr>
+      `).join("") || `<tr><td colspan="7">Belum ada data.</td></tr>`;
+
+      document.getElementById("periodsBody").innerHTML = periods.map((p) => `
+        <tr><td><b>${p.nama_periode}</b></td><td>${p.tahun_mulai}-${p.tahun_selesai}</td><td>${p.is_active ? '<span class="pill pill-ok">Aktif</span>' : '<span class="pill">Selesai</span>'}</td>
+        <td>${progs.filter((x) => x.period_id === p.id).length}</td>
+        <td class="act-row">${!p.is_active ? `<button class="btn btn-ok btn-sm" onclick="actPeriod(${p.id})">Aktifkan</button>` : ""}<button class="btn btn-bad btn-sm" onclick="delItem('/periods/${p.id}')">Hapus</button></td></tr>
+      `).join("");
+
+      document.getElementById("divsBody").innerHTML = divs.map((d) => `
+        <tr><td><span class="pill">${d.nama_divisi}</span></td><td>${d.deskripsi || "-"}</td><td>${progs.filter((x) => x.division_id === d.id).length}</td>
+        <td><button class="btn btn-bad btn-sm" onclick="delItem('/divisions/${d.id}')">Hapus</button></td></tr>
+      `).join("");
+
+      document.getElementById("progDivFilter").innerHTML = `<option value="all">Semua Divisi</option>` + divs.map((d) => `<option value="${d.nama_divisi}">${d.nama_divisi}</option>`).join("");
+      const prPeriod = document.getElementById("prPeriod");
+      prPeriod.innerHTML = periods.map((p) => `<option value="${p.id}">${p.nama_periode}</option>`).join("");
+      const formPeriodId = gSel.value !== "all" ? gSel.value : periods.find((p) => p.is_active)?.id;
+      if (formPeriodId) prPeriod.value = String(formPeriodId);
+      document.getElementById("prDiv").innerHTML = divs.map((d) => `<option value="${d.id}">${d.nama_divisi}</option>`).join("");
+      document.getElementById("evProg").innerHTML = progs.map((p) => `<option value="${p.id}" data-target="${p.target_peserta || 0}" data-rab="${p.anggaran_rencana || 0}">[${p.period || ""}] ${p.nama_program}</option>`).join("");
+      updateEvalPreview(); renderProgsTable();
+
+      document.getElementById("evalsBody").innerHTML = evals.map((e) => `
+        <tr>
+          <td>#${e.id}</td>
+          <td><b>${progName(e.program_id)}</b></td>
+          <td>${e.realisasi_capaian}</td>
+          <td>Rp ${Number(e.realisasi_anggaran || 0).toLocaleString("id-ID")}</td>
+          <td>${e.kendala || "-"}</td>
+          <td class="act-row">
+            <button class="btn btn-ok btn-sm" onclick="generateRecForEval(${e.id})">Buat saran</button>
+            <button class="btn btn-outline btn-sm" onclick="openDetailModal(${e.program_id})">Detail</button>
+            <button class="btn btn-bad btn-sm" onclick="delItem('/evaluations/${e.id}')">Hapus</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="6">Belum ada evaluasi.</td></tr>`;
+
+      document.getElementById("periodSummaryBody").innerHTML = intel.period_summary.map((s) => `<tr><td>${s.period}</td><td>${s.evaluations_count}</td><td>${s.avg_capaian_pct}%</td><td>${s.avg_budget_usage_pct}%</td></tr>`).join("");
+      document.getElementById("rulesList").innerHTML = intel.rules.map((r) => `
+        <div class="rec-card" style="border-left-color:${r.triggered ? "#b83a3a" : "#24744d"};">
+          <div class="rec-top"><b>${r.name}</b><span class="pill ${r.triggered ? "pill-bad" : "pill-ok"}">${r.triggered ? r.count + " temuan" : "Tidak ada temuan"}</span></div>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:6px;">${r.action}</div>
+        </div>
+      `).join("");
+
+      renderRecs();
+    }
+
+    async function actPeriod(id) { await api(`/periods/${id}/activate`, { method: "POST" }); toast("Periode aktif diperbarui"); loadAll(); }
+    async function progAct(id, act) { await api(`/programs/${id}/${act}`, { method: "POST" }); toast(act === "approve" ? "Program disetujui" : "Status program diperbarui"); loadAll(); }
+    async function delItem(path) { if (!confirm("Hapus data ini?")) return; await api(path, { method: "DELETE" }); toast("Dihapus"); loadAll(); }
+
+    document.getElementById("toggleProgForm").onclick = () => toggleProgramForm();
+    document.getElementById("resetDemoBtn").onclick = async () => { if (await loadAll()) toast("Data diperbarui"); };
+    document.getElementById("globalPeriod").onchange = loadAll;
+    document.getElementById("progSearch").oninput = renderProgsTable;
+    document.getElementById("progDivFilter").onchange = renderProgsTable;
+    document.getElementById("progStatusFilter").onchange = renderProgsTable;
+    document.getElementById("thForm").onsubmit = (e) => { e.preventDefault(); loadAll(); };
+    document.getElementById("logoutBtn").onclick = async () => { await api("/auth/logout", { method: "POST" }); location.href = "/login"; };
+
+    document.getElementById("periodForm").onsubmit = async (e) => { e.preventDefault(); await api("/periods", { method: "POST", body: JSON.stringify({ nama_periode: pNama.value, tahun_mulai: pMulai.value, tahun_selesai: pSelesai.value }) }); e.target.reset(); toast("Periode disimpan"); loadAll(); };
+    document.getElementById("divForm").onsubmit = async (e) => { e.preventDefault(); await api("/divisions", { method: "POST", body: JSON.stringify({ nama_divisi: dNama.value, deskripsi: dDesk.value }) }); e.target.reset(); toast("Divisi disimpan"); loadAll(); };
+    document.getElementById("progForm").onsubmit = async (e) => { e.preventDefault(); await api("/programs", { method: "POST", body: JSON.stringify({ period_id: prPeriod.value, division_id: prDiv.value, nama_program: prNama.value, target_peserta: prTarget.value, anggaran_rencana: prRab.value }) }); e.target.reset(); document.getElementById("progFormCard").style.display = "none"; toast("Program ditambahkan"); loadAll(); };
+    document.getElementById("evalForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const res = await api("/evaluations", { method: "POST", body: JSON.stringify({ program_id: evProg.value, realisasi_capaian: evCapaian.value, realisasi_anggaran: evAnggaran.value, kendala: evKendala.value }) });
+      e.target.reset(); toast(`Evaluasi disimpan (${res.intelligence.health_status})`); await loadAll(); goMod("m07");
+    };
+
+    loadAll();
+  </script>
+</body>
+</html>
